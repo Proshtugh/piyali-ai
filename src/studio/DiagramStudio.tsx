@@ -1,3 +1,4 @@
+import { AiDiagramPanel } from './AiDiagramPanel';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { parseSdDsl } from '../dsl/parser';
 import { resolveAndVerify } from '../dsl/layout';
@@ -274,6 +275,7 @@ export function DiagramStudio() {
         {/* Right Pane: Bidirectional Live SD-DSL Editor */}
         <section style={{ display: 'flex', flexDirection: 'column', background: '#0F172A', color: '#E2E8F0', borderLeft: '1px solid #334155' }}>
           <div style={{ padding: '8px 12px', fontSize: 12, fontWeight: 600, borderBottom: '1px solid #1E293B', display: 'flex', justifyContent: 'space-between' }}>
+            <AiDiagramPanel currentDsl={dsl} onApplyDsl={setDsl} />
             <span>SD-DSL Live Source</span>
             <span style={{ color: '#94A3B8' }}>{dsl.split('\n').length} lines</span>
           </div>
