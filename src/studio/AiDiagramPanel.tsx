@@ -5,11 +5,12 @@ import type { LoopIteration } from '../ai/types';
 
 interface AiDiagramPanelProps {
   currentDsl: string;
+  initialExcerpt?: string;
   onApplyDsl: (dsl: string) => void;
 }
 
-export function AiDiagramPanel({ currentDsl, onApplyDsl }: AiDiagramPanelProps) {
-  const [excerpt, setExcerpt] = useState('');
+export function AiDiagramPanel({ currentDsl, initialExcerpt, onApplyDsl }: AiDiagramPanelProps) {
+  const [excerpt, setExcerpt] = useState(initialExcerpt ?? '');
   const [mode, setMode] = useState<'new' | 'edit'>('new');
   const [confidential, setConfidential] = useState(false);
   const [byokKey, setByokKey] = useState('');

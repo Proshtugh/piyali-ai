@@ -1,5 +1,5 @@
-import { DiagramStudio } from './studio/DiagramStudio';
+import { OverleafWorkspace } from './overleaf/OverleafWorkspace';
 
 export default function App() {
-  return <DiagramStudio />;
+  return <OverleafWorkspace />;
 }

@@ -48,8 +48,25 @@ function downloadFile(href: string, filename: string) {
   document.body.removeChild(a);
 }
 
-export function DiagramStudio() {
-  const [dsl, setDsl] = useState(INITIAL_DSL);
+export interface DiagramStudioProps {
+  dsl?: string;
+  onDslChange?: (next: string) => void;
+  fileName?: string;
+  initialExcerpt?: string;
+  onBackToPaper?: () => void;
+  onInsertIntoTex?: (caption: string) => void;
+}
+
+export function DiagramStudio(props: DiagramStudioProps = {}) {
+    const [internalDsl, setInternalDsl] = useState(INITIAL_DSL);
+    const dsl = props.dsl ?? internalDsl;
+    const setDsl = useCallback(
+    (next: string) => {
+        if (props.onDslChange) props.onDslChange(next);
+        else setInternalDsl(next);
+    },
+    [props.onDslChange]
+    );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [gridSize, setGridSize] = useState(10);
   const [zoom, setZoom] = useState(1);
@@ -95,9 +112,15 @@ export function DiagramStudio() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', fontFamily: 'Inter, system-ui, sans-serif', background: '#F1F5F9', color: '#0F172A' }}>
       {/* Top Toolbar */}
+      {/* Top Toolbar */}
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 16px', background: '#0F172A', color: '#F8FAFC', fontSize: 13 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <strong>Piyali-AI Diagram Studio</strong>
+          {props.onBackToPaper && (
+            <button onClick={props.onBackToPaper} style={btnStyle('#334155')}>
+              ← Paper
+            </button>
+          )}
+          <strong>{props.fileName ? `Studio: ${props.fileName}` : 'Piyali-AI Diagram Studio'}</strong>
           <select
             value={program.scene.theme}
             onChange={(e) => setDsl(updateSceneTheme(program, e.target.value))}
@@ -134,6 +157,19 @@ export function DiagramStudio() {
         </div>
 
         <div style={{ display: 'flex', gap: 8 }}>
+          {props.onInsertIntoTex && (
+            <button
+              onClick={() => {
+                const group = program.nodes.find((n) => n.op === 'G');
+                const caption =
+                  group && 'label' in group ? group.label : 'System architecture';
+                props.onInsertIntoTex?.(caption);
+              }}
+              style={btnStyle('#7C3AED')}
+            >
+              Insert into .tex
+            </button>
+          )}
           <button onClick={() => handleExportPng(300)} style={btnStyle('#2563EB')}>Export PNG 300 DPI</button>
           <button onClick={() => handleExportPng(600)} style={btnStyle('#1D4ED8')}>Export PNG 600 DPI</button>
           <button onClick={handleExportSvg} style={btnStyle('#0F766E')}>Export SVG</button>
