@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/dsl/layout.ts","./src/dsl/parser.ts","./src/dsl/types.ts","./src/dsl/__tests__/dsl.test.ts"],"version":"5.9.3"}
+{"root":["./src/app.tsx","./src/main.tsx","./src/dsl/layout.ts","./src/dsl/parser.ts","./src/dsl/types.ts","./src/dsl/__tests__/dsl.test.ts","./src/studio/diagramstudio.tsx","./src/studio/konvacanvas.tsx","./src/studio/geometry.ts","./src/studio/mutations.ts","./src/studio/palettes.ts","./src/studio/__tests__/studio.test.ts"],"version":"5.9.3"}
