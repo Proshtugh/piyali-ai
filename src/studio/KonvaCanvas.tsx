@@ -147,20 +147,35 @@ export const KonvaCanvas = forwardRef<KonvaCanvasHandle, KonvaCanvasProps>(
 
           if (node.label) {
             const mid = getMidpoint(pts);
+            const pillW = Math.max(46, node.label.length * 6.5 + 14);
             contentLayer.add(
-              new Konva.Text({
-                x: mid.x - 50,
-                y: mid.y - 18,
-                width: 100,
+                new Konva.Rect({
+                x: mid.x - pillW / 2,
+                y: mid.y - 10,
+                width: pillW,
+                height: 20,
+                cornerRadius: 10,
+                fill: theme.pillBg,
+                stroke: theme.edge,
+                strokeWidth: 0.8,
+                listening: false,
+                }),
+                new Konva.Text({
+                x: mid.x - pillW / 2,
+                y: mid.y - 10,
+                width: pillW,
+                height: 20,
                 text: formatMathDisplay(node.label),
-                fontSize: 11,
+                fontSize: 10.5,
+                fontStyle: 'bold',
                 fontFamily: 'Inter, Arial, sans-serif',
                 fill: theme.edge,
                 align: 'center',
+                verticalAlign: 'middle',
                 listening: false,
-              })
+                })
             );
-          }
+            }
           continue;
         }
 
@@ -183,7 +198,12 @@ export const KonvaCanvas = forwardRef<KonvaCanvasHandle, KonvaCanvasProps>(
               width: r.w,
               height: r.h,
               cornerRadius: 8,
-              fill: c.fill,
+              fillLinearGradientStartPoint: { x: 0, y: 0 },
+                fillLinearGradientEndPoint: { x: 0, y: r.h },
+                fillLinearGradientColorStops: [0, c.fillTop, 1, c.fillBottom],
+                shadowColor: 'rgba(15, 23, 42, 0.22)',
+                shadowBlur: 8,
+                shadowOffsetY: 3,
               stroke: c.stroke,
               strokeWidth: 1.5,
               dash: [5, 4],
@@ -205,7 +225,9 @@ export const KonvaCanvas = forwardRef<KonvaCanvasHandle, KonvaCanvasProps>(
               width: r.w,
               height: r.h,
               cornerRadius: 6,
-              fill: c.fill,
+              fillLinearGradientStartPoint: { x: 0, y: 0 },
+              fillLinearGradientEndPoint: { x: 0, y: r.h },
+              fillLinearGradientColorStops: [0, c.fillTop, 1, c.fillBottom],
               stroke: c.stroke,
               strokeWidth: 1.8,
             }),
@@ -244,7 +266,9 @@ export const KonvaCanvas = forwardRef<KonvaCanvasHandle, KonvaCanvasProps>(
             new Konva.Rect({
               width: r.w,
               height: r.h,
-              fill: c.fill,
+              fillLinearGradientStartPoint: { x: 0, y: 0 },
+              fillLinearGradientEndPoint: { x: 0, y: r.h },
+              fillLinearGradientColorStops: [0, c.fillTop, 1, c.fillBottom],
               stroke: c.stroke,
               strokeWidth: 1.8,
             }),
@@ -268,7 +292,9 @@ export const KonvaCanvas = forwardRef<KonvaCanvasHandle, KonvaCanvasProps>(
               y: ry,
               width: r.w,
               height: r.h - ry * 2,
-              fill: c.fill,
+              fillLinearGradientStartPoint: { x: 0, y: 0 },
+              fillLinearGradientEndPoint: { x: 0, y: r.h - ry * 2 },
+              fillLinearGradientColorStops: [0, c.fillTop, 1, c.fillBottom],
               stroke: c.stroke,
               strokeWidth: 1.8,
             }),

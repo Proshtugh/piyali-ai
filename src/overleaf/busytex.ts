@@ -4,7 +4,7 @@ import { exportProgramToSvg } from '../studio/geometry';
 import type { CompileDiagnostic, CompileResult, ProjectFile } from './types';
 
 export interface CompileOptions {
-  wasmBaseUrl?: string; // R2 / jsDelivr URL hosting busytex.js, busytex.wasm, texlive.data
+  wasmBaseUrl?: string;
 }
 
 export function resolveLatexInputs(files: ProjectFile[], mainPath: string): string {
@@ -33,14 +33,37 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+function toRoman(num: number): string {
+  const map: Array<[number, string]> = [
+    [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],
+  ];
+  let n = num;
+  let out = '';
+  for (const [v, sym] of map) {
+    while (n >= v) {
+      out += sym;
+      n -= v;
+    }
+  }
+  return out || 'I';
+}
+
 function renderInlineLatex(line: string): string {
   return escapeHtml(line)
     .replace(/\\textbf\{([^}]*)\}/g, '<strong>$1</strong>')
     .replace(/\\textit\{([^}]*)\}/g, '<em>$1</em>')
-    .replace(/\\texttt\{([^}]*)\}/g, '<code>$1</code>')
-    .replace(/\\cite\{([^}]*)\}/g, '<span style="color:#1D4ED8">[$1]</span>')
-    .replace(/\\ref\{([^}]*)\}/g, '<span style="color:#0F766E">Ref($1)</span>')
-    .replace(/\$([^$]+)\$/g, '<span style="font-family:Georgia,serif;font-style:italic">$1</span>');
+    .replace(/\\texttt\{([^}]*)\}/g, '<code style="font-family:JetBrains Mono,monospace;font-size:8.5pt">$1</code>')
+    .replace(/\\cite\{([^}]*)\}/g, '<span class="ieee-cite">[$1]</span>')
+    .replace(/\\ref\{([^}]*)\}/g, '<span class="ieee-ref">$1</span>')
+    .replace(/\$([^$]+)\$/g, (_, m: string) => {
+      const pretty = m
+        .replace(/\\times/g, '×')
+        .replace(/\\cdot/g, '·')
+        .replace(/\\pm/g, '±')
+        .replace(/\\le/g, '≤')
+        .replace(/\\ge/g, '≥');
+      return `<span class="ieee-math">${pretty}</span>`;
+    });
 }
 
 export function renderTier0Preview(files: ProjectFile[], mainPath: string): CompileResult {
@@ -54,9 +77,21 @@ export function renderTier0Preview(files: ProjectFile[], mainPath: string): Comp
   const lines = expanded.split(/\r?\n/);
   const htmlParts: string[] = [];
   let inDoc = !expanded.includes('\\begin{document}');
+  let inAbstract = false;
+  let inKeywords = false;
+  let inTabular = false;
+  let abstractBuf: string[] = [];
+  let keywordsBuf: string[] = [];
+  let tabularRows: string[][] = [];
+  let tableCaption = '';
+
   let title = '';
   let author = '';
   let openBraces = 0;
+  let secCount = 0;
+  let subSecCount = 0;
+  let figCount = 0;
+  let tabCount = 0;
 
   lines.forEach((raw, idx) => {
     const lineNo = idx + 1;
@@ -69,40 +104,81 @@ export function renderTier0Preview(files: ProjectFile[], mainPath: string): Comp
     }
 
     const tMatch = trimmed.match(/^\\title\{(.+)\}$/);
-    if (tMatch) {
-      title = tMatch[1];
-      return;
-    }
+    if (tMatch) { title = tMatch[1]; return; }
     const aMatch = trimmed.match(/^\\author\{(.+)\}$/);
-    if (aMatch) {
-      author = aMatch[1];
-      return;
-    }
-    if (trimmed.includes('\\begin{document}')) {
-      inDoc = true;
-      return;
-    }
-    if (trimmed.includes('\\end{document}')) {
-      inDoc = false;
-      return;
-    }
+    if (aMatch) { author = aMatch[1]; return; }
+
+    if (trimmed.includes('\\begin{document}')) { inDoc = true; return; }
+    if (trimmed.includes('\\end{document}')) { inDoc = false; return; }
     if (!inDoc) return;
+
+    if (trimmed.includes('\\begin{abstract}')) { inAbstract = true; abstractBuf = []; return; }
+    if (trimmed.includes('\\end{abstract}')) {
+      inAbstract = false;
+      htmlParts.push(
+        `<div data-line="${lineNo}" class="ieee-abstract"><em>Abstract</em>—${renderInlineLatex(abstractBuf.join(' '))}</div>`
+      );
+      return;
+    }
+    if (inAbstract) { abstractBuf.push(trimmed); return; }
+
+    if (trimmed.includes('\\begin{IEEEkeywords}')) { inKeywords = true; keywordsBuf = []; return; }
+    if (trimmed.includes('\\end{IEEEkeywords}')) {
+      inKeywords = false;
+      htmlParts.push(
+        `<div data-line="${lineNo}" class="ieee-keywords"><em>Index Terms</em>—${renderInlineLatex(keywordsBuf.join(' '))}</div>`
+      );
+      return;
+    }
+    if (inKeywords) { keywordsBuf.push(trimmed); return; }
+
+    if (trimmed.includes('\\begin{tabular}')) { inTabular = true; tabularRows = []; return; }
+    if (trimmed.includes('\\end{tabular}')) {
+      inTabular = false;
+      tabCount++;
+      const [head, ...body] = tabularRows;
+      const headHtml = head ? `<thead><tr>${head.map((c) => `<th>${renderInlineLatex(c)}</th>`).join('')}</tr></thead>` : '';
+      const bodyHtml = `<tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${renderInlineLatex(c)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+      htmlParts.push(
+        `<div data-line="${lineNo}" class="ieee-table-wrap">` +
+          `<div class="ieee-table-cap">TABLE ${toRoman(tabCount)}<br/>${renderInlineLatex(tableCaption || 'Results')}</div>` +
+          `<table class="ieee-table">${headHtml}${bodyHtml}</table></div>`
+      );
+      tableCaption = '';
+      return;
+    }
+    if (inTabular) {
+      if (trimmed === '\\hline') return;
+      const cells = trimmed.replace(/\\\\\s*$/, '').split('&').map((c) => c.trim());
+      if (cells.length) tabularRows.push(cells);
+      return;
+    }
 
     if (trimmed === '\\maketitle') {
       htmlParts.push(
-        `<div data-line="${lineNo}" style="text-align:center;margin-bottom:20px;cursor:pointer">` +
-          `<h1 style="font-size:20px;margin:0 0 6px">${renderInlineLatex(title || 'Untitled Manuscript')}</h1>` +
-          `<div style="font-size:13px;color:#475569">${renderInlineLatex(author)}</div></div>`
+        `<header data-line="${lineNo}" class="ieee-header" style="cursor:pointer">` +
+          `<h1 class="ieee-title">${renderInlineLatex(title || 'Untitled Manuscript')}</h1>` +
+          `<div class="ieee-author">${renderInlineLatex(author)}</div></header>`
       );
       return;
     }
 
-    const sec = trimmed.match(/^\\(sub)*section\*?\{(.+)\}$/);
+    const sec = trimmed.match(/^\\section\*?\{(.+)\}$/);
     if (sec) {
-      const level = (sec[0].match(/sub/g)?.length ?? 0) + 2;
-      const tag = `h${Math.min(level, 4)}`;
+      secCount++;
+      subSecCount = 0;
       htmlParts.push(
-        `<${tag} data-line="${lineNo}" style="margin:14px 0 6px;cursor:pointer;border-bottom:1px solid #E2E8F0;padding-bottom:2px">${renderInlineLatex(sec[2])}</${tag}>`
+        `<h2 data-line="${lineNo}" class="ieee-section" style="cursor:pointer">${toRoman(secCount)}. ${renderInlineLatex(sec[1])}</h2>`
+      );
+      return;
+    }
+
+    const sub = trimmed.match(/^\\subsection\*?\{(.+)\}$/);
+    if (sub) {
+      subSecCount++;
+      const letter = String.fromCharCode(64 + subSecCount);
+      htmlParts.push(
+        `<h3 data-line="${lineNo}" class="ieee-subsection" style="cursor:pointer">${letter}. ${renderInlineLatex(sub[1])}</h3>`
       );
       return;
     }
@@ -115,9 +191,7 @@ export function renderTier0Preview(files: ProjectFile[], mainPath: string): Comp
         const { program } = parseSdDsl(dslSrc);
         const { boxes } = resolveAndVerify(program);
         const svg = exportProgramToSvg(program, boxes);
-        htmlParts.push(
-          `<div data-line="${lineNo}" style="margin:12px 0;text-align:center;border:1px solid #CBD5E1;padding:6px;background:#FFF;cursor:pointer">${svg}</div>`
-        );
+        htmlParts.push(`<figure data-line="${lineNo}" class="ieee-figure" style="cursor:pointer">${svg}</figure>`);
       } else {
         diagnostics.push({
           line: lineNo,
@@ -125,7 +199,7 @@ export function renderTier0Preview(files: ProjectFile[], mainPath: string): Comp
           message: `Figure asset "${img[1]}" not found in project /figures/`,
         });
         htmlParts.push(
-          `<div data-line="${lineNo}" style="margin:10px 0;padding:12px;border:1px dashed #94A3B8;text-align:center;font-size:12px;color:#64748B">[Missing Figure: ${escapeHtml(img[1])}]</div>`
+          `<div data-line="${lineNo}" class="ieee-figure" style="padding:12px;border:1px dashed #94a3b8;font-size:8.5pt;color:#64748b">[Missing Figure: ${escapeHtml(img[1])}]</div>`
         );
       }
       return;
@@ -133,9 +207,14 @@ export function renderTier0Preview(files: ProjectFile[], mainPath: string): Comp
 
     const cap = trimmed.match(/^\\caption\{(.+)\}$/);
     if (cap) {
-      htmlParts.push(
-        `<div data-line="${lineNo}" style="text-align:center;font-size:12px;color:#334155;margin-bottom:12px;cursor:pointer"><strong>Fig.</strong> ${renderInlineLatex(cap[1])}</div>`
-      );
+      if (htmlParts.length && htmlParts[htmlParts.length - 1].includes('class="ieee-figure"')) {
+        figCount++;
+        htmlParts.push(
+          `<div data-line="${lineNo}" class="ieee-caption" style="cursor:pointer"><strong>Fig. ${figCount}.</strong> ${renderInlineLatex(cap[1])}</div>`
+        );
+      } else {
+        tableCaption = cap[1];
+      }
       return;
     }
 
@@ -144,14 +223,12 @@ export function renderTier0Preview(files: ProjectFile[], mainPath: string): Comp
     const item = trimmed.match(/^\\item\s+(.+)$/);
     if (item) {
       htmlParts.push(
-        `<div data-line="${lineNo}" style="margin:4px 0 4px 18px;cursor:pointer">• ${renderInlineLatex(item[1])}</div>`
+        `<div data-line="${lineNo}" style="margin:2px 0 2px 14px;font-size:9.5pt;cursor:pointer">• ${renderInlineLatex(item[1])}</div>`
       );
       return;
     }
 
-    htmlParts.push(
-      `<p data-line="${lineNo}" style="margin:0 0 10px;line-height:1.55;text-align:justify;cursor:pointer">${renderInlineLatex(trimmed)}</p>`
-    );
+    htmlParts.push(`<p data-line="${lineNo}" class="ieee-p" style="cursor:pointer">${renderInlineLatex(trimmed)}</p>`);
   });
 
   if (openBraces !== 0) {
@@ -166,7 +243,7 @@ export function renderTier0Preview(files: ProjectFile[], mainPath: string): Comp
     engine: 'tier0-preview',
     ok: diagnostics.every((d) => d.severity !== 'error'),
     previewHtml: htmlParts.join('\n'),
-    log: `Tier-0 Preview compiled ${lines.length} lines (${diagnostics.length} diagnostics). Configure R2 BusyTeX WASM URL for native pdfLaTeX PDF output.`,
+    log: `IEEEtran Preview compiled ${lines.length} lines (${diagnostics.length} diagnostics).`,
     diagnostics,
     durationMs: Date.now() - start,
   };
@@ -182,7 +259,6 @@ export async function compileLatexProject(
 
   if (baseUrl && typeof Worker !== 'undefined') {
     try {
-      // Dynamic BusyTeX WASM worker protocol (TeXlyre / BusyTeX bundle hosted on Cloudflare R2)
       const worker = new Worker(`${baseUrl.replace(/\/$/, '')}/busytex_worker.js`);
       const pdfBytes = await new Promise<Uint8Array>((resolve, reject) => {
         const timer = setTimeout(() => {
@@ -223,7 +299,7 @@ export async function compileLatexProject(
       const fallback = renderTier0Preview(files, mainPath);
       return {
         ...fallback,
-        log: `BusyTeX WASM unavailable (${err instanceof Error ? err.message : String(err)}). Fell back to Tier-0 preview.`,
+        log: `BusyTeX WASM unavailable (${err instanceof Error ? err.message : String(err)}). Using IEEEtran Preview.`,
       };
     }
   }

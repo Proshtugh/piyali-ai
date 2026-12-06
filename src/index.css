@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #07090f;
+    color: #f1f5f9;
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0b0f19;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #273147;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #4f46e5;
+  }
+}
+
+/* Authentic IEEEtran Two-Column Journal Sheet */
+.ieee-paper {
+  width: 100%;
+  max-width: 816px;
+  min-height: 1056px;
+  margin: 0 auto;
+  padding: 52px 46px;
+  background: #ffffff;
+  color: #111111;
+  font-family: 'STIX Two Text', 'Times New Roman', Times, Georgia, serif;
+  font-size: 10pt;
+  line-height: 1.28;
+  column-count: 2;
+  column-gap: 20px;
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(139, 92, 246, 0.22);
+  border-radius: 2px;
+}
+
+.ieee-header {
+  column-span: all;
+  text-align: center;
+  margin-bottom: 18px;
+  padding-bottom: 8px;
+}
+
+.ieee-title {
+  font-size: 22pt;
+  font-weight: 400;
+  line-height: 1.15;
+  margin: 0 0 10px;
+  color: #000000;
+  letter-spacing: -0.2px;
+}
+
+.ieee-author {
+  font-size: 11pt;
+  font-weight: 400;
+  color: #1f2937;
+}
+
+.ieee-abstract {
+  font-size: 9pt;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: justify;
+  margin: 0 0 8px;
+}
+
+.ieee-abstract em {
+  font-style: italic;
+}
+
+.ieee-keywords {
+  font-size: 9pt;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: justify;
+  margin: 0 0 12px;
+}
+
+.ieee-section {
+  text-align: center;
+  font-variant: small-caps;
+  font-size: 10.5pt;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  margin: 14px 0 6px;
+  color: #000000;
+  break-after: avoid;
+}
+
+.ieee-subsection {
+  font-style: italic;
+  font-size: 10pt;
+  font-weight: 400;
+  margin: 10px 0 4px;
+  color: #000000;
+  break-after: avoid;
+}
+
+.ieee-p {
+  margin: 0 0 7px;
+  text-align: justify;
+  text-indent: 1.2em;
+  hyphens: auto;
+}
+
+.ieee-section + .ieee-p,
+.ieee-subsection + .ieee-p {
+  text-indent: 0;
+}
+
+.ieee-figure {
+  break-inside: avoid;
+  margin: 10px 0 12px;
+  text-align: center;
+}
+
+.ieee-figure svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  border: 0.5pt solid #e2e8f0;
+}
+
+.ieee-caption {
+  font-size: 8.5pt;
+  line-height: 1.22;
+  text-align: left;
+  margin-top: 5px;
+  color: #111111;
+}
+
+.ieee-table-wrap {
+  break-inside: avoid;
+  margin: 10px 0 12px;
+}
+
+.ieee-table-cap {
+  text-align: center;
+  font-variant: small-caps;
+  font-size: 8.5pt;
+  margin-bottom: 4px;
+}
+
+.ieee-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 8.5pt;
+  border-top: 1.2pt solid #111111;
+  border-bottom: 1.2pt solid #111111;
+}
+
+.ieee-table th {
+  border-bottom: 0.75pt solid #111111;
+  padding: 3px 5px;
+  text-align: left;
+  font-weight: 700;
+}
+
+.ieee-table td {
+  padding: 2.5px 5px;
+}
+
+.ieee-math {
+  font-style: italic;
+  font-family: 'STIX Two Text', Georgia, serif;
+}
+
+.ieee-cite {
+  color: #1d4ed8;
+}
+
+.ieee-ref {
+  color: #0f766e;
+}

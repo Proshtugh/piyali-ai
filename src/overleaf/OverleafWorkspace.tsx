@@ -1,12 +1,24 @@
-import { PaperAgentPanel } from '../agent/PaperAgentPanel';
-import { mergeBibFile } from '../agent/citation';
-import type { BibEntry } from '../agent/types';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BookOpen,
+  FileCode2,
+  FilePlus2,
+  LayoutGrid,
+  Play,
+  Sparkles,
+  Trash2,
+  Upload,
+  Wand2,
+  FileText,
+} from 'lucide-react';
 import { parseSdDsl } from '../dsl/parser';
 import { resolveAndVerify } from '../dsl/layout';
 import { exportProgramToSvg } from '../studio/geometry';
 import { DiagramStudio } from '../studio/DiagramStudio';
 import { heuristicDiagramCandidates } from '../ai/diagramAgent';
+import { PaperAgentPanel } from '../agent/PaperAgentPanel';
+import { mergeBibFile } from '../agent/citation';
+import type { BibEntry } from '../agent/types';
 import { LatexEditor, type LatexEditorHandle } from './LatexEditor';
 import { buildFigureSnippet, compileLatexProject } from './busytex';
 import { convertDocxFileToLatex } from './docxImport';
@@ -18,26 +30,38 @@ const DEFAULT_FILES: ProjectFile[] = [
     kind: 'tex',
     updatedAt: Date.now(),
     content: [
-      '\\documentclass[conference]{IEEEtran}',
+      '\\documentclass[journal]{IEEEtran}',
       '\\usepackage{graphicx}',
       '\\usepackage{amsmath}',
-      '\\title{Hardware-Aware Edge AI Pipeline for Retinal Analysis}',
-      '\\author{Piyali-AI Workspace}',
+      '\\title{Hardware-Aware Edge AI Pipeline for Ultra-Low-Power Retinal Analysis}',
+      '\\author{Piyali-AI Authoring Studio}',
       '\\begin{document}',
       '\\maketitle',
       '',
+      '\\begin{abstract}',
+      'Deploying deep segmentation models on bare-metal microcontrollers and mid-range FPGAs requires tight memory budgeting. This manuscript demonstrates a quantized encoder-decoder architecture paired with live vector schematic synthesis.',
+      '\\end{abstract}',
+      '',
+      '\\begin{IEEEkeywords}',
+      'Edge AI, FPGA synthesis, quantized neural networks, retinal vessel segmentation.',
+      '\\end{IEEEkeywords}',
+      '',
+      '\\section{Introduction}',
+      'Point-of-care retinal screening in resource-constrained clinics demands deterministic latency and sub-watt power envelopes. Traditional cloud pipelines fail under intermittent connectivity, motivating on-device bare-metal inference.',
+      '',
       '\\section{Methodology}',
-      'The proposed dual-stream encoder pipeline processes $512 \\times 512$ input frames through a quantized 3x3 convolution block and an INT8 latent bottleneck backed by weight SRAM.',
+      '\\subsection{Quantized Encoder-Decoder Architecture}',
+      'The proposed dual-stream encoder pipeline processes $512 \\times 512$ input frames through a quantized 3x3 convolution block and an INT8 latent bottleneck backed by on-chip weight SRAM.',
       '',
       '\\begin{figure}[t]',
       '  \\centering',
       '  \\includegraphics[width=\\linewidth]{figures/pipeline.pdf}',
-      '  \\caption{Encoder-Decoder Hardware Pipeline.}',
+      '  \\caption{Hardware-aware encoder-decoder pipeline with INT8 quantization and DMA weight transfer.}',
       '  \\label{fig:pipeline}',
       '\\end{figure}',
       '',
-      '\\section{Conclusion}',
-      'Highlight any methodology paragraph and click Generate Diagram to spawn a live editable figure.',
+      '\\section{Experimental Results}',
+      'Highlight any methodology paragraph and click Generate Diagram to spawn a live editable figure, or open Paper Agent to draft sections directly from a research folder.',
       '\\end{document}',
     ].join('\n'),
   },
@@ -45,7 +69,7 @@ const DEFAULT_FILES: ProjectFile[] = [
     path: 'references.bib',
     kind: 'bib',
     updatedAt: Date.now(),
-    content: '% Verified BibTeX entries generated via Citation Wizard (Phase 5)\n',
+    content: '% Verified BibTeX entries generated via Citation Wizard\n',
   },
   {
     path: 'figures/pipeline.dsl',
@@ -74,10 +98,10 @@ function inferKind(path: string): FileKind {
 }
 
 export function OverleafWorkspace() {
-    const [agentOpen, setAgentOpen] = useState(false);
   const [files, setFiles] = useState<ProjectFile[]>(DEFAULT_FILES);
   const [activePath, setActivePath] = useState<string>('main.tex');
   const [rightTab, setRightTab] = useState<'preview' | 'diagrams'>('preview');
+  const [agentOpen, setAgentOpen] = useState(false);
   const [selectedText, setSelectedText] = useState('');
   const [pendingExcerpt, setPendingExcerpt] = useState<string | undefined>(undefined);
   const [wasmUrl, setWasmUrl] = useState('');
@@ -145,13 +169,15 @@ export function OverleafWorkspace() {
     let idx = dslFiles.length + 1;
     while (files.some((f) => f.path === `figures/fig${idx}.dsl`)) idx++;
     const path = `figures/fig${idx}.dsl`;
-    const newFile: ProjectFile = {
-      path,
-      kind: 'dsl',
-      content: 'S IEEE_CLEAN 800 400\nB n1 60,150 160,60 c1 "Click Run AI Loop"',
-      updatedAt: Date.now(),
-    };
-    setFiles((prev) => [...prev, newFile]);
+    setFiles((prev) => [
+      ...prev,
+      {
+        path,
+        kind: 'dsl',
+        content: 'S IEEE_CLEAN 800 400\nB n1 60,150 160,60 c1 "Click Run AI Loop"',
+        updatedAt: Date.now(),
+      },
+    ]);
     setPendingExcerpt(excerpt);
     setActivePath(path);
   };
@@ -189,54 +215,54 @@ export function OverleafWorkspace() {
   if (agentOpen) {
     const bibFile = files.find((f) => f.path === 'references.bib');
     return (
-        <PaperAgentPanel
+      <PaperAgentPanel
         existingBib={bibFile?.content ?? ''}
         onBackToPaper={() => {
-            setAgentOpen(false);
-            void runCompile(files);
+          setAgentOpen(false);
+          void runCompile(files);
         }}
         onAppendSectionToTex={(latex) => {
-            setFiles((prev) =>
+          setFiles((prev) =>
             prev.map((f) => {
-                if (f.path !== 'main.tex') return f;
-                const idx = f.content.lastIndexOf('\\end{document}');
-                const next =
+              if (f.path !== 'main.tex') return f;
+              const idx = f.content.lastIndexOf('\\end{document}');
+              const next =
                 idx !== -1
-                    ? `${f.content.slice(0, idx)}\n${latex}\n\n${f.content.slice(idx)}`
-                    : `${f.content}\n\n${latex}`;
-                return { ...f, content: next, updatedAt: Date.now() };
+                  ? `${f.content.slice(0, idx)}\n${latex}\n\n${f.content.slice(idx)}`
+                  : `${f.content}\n\n${latex}`;
+              return { ...f, content: next, updatedAt: Date.now() };
             })
-            );
+          );
         }}
         onAddBibEntry={(entry: BibEntry) => {
-            setFiles((prev) =>
+          setFiles((prev) =>
             prev.map((f) =>
-                f.path === 'references.bib'
+              f.path === 'references.bib'
                 ? { ...f, content: mergeBibFile(f.content, entry), updatedAt: Date.now() }
                 : f
             )
-            );
+          );
         }}
         onSpawnFigureStub={(stubId) => {
-            const path = `figures/${stubId}.dsl`;
-            setFiles((prev) =>
+          const path = `figures/${stubId}.dsl`;
+          setFiles((prev) =>
             prev.some((f) => f.path === path)
-                ? prev
-                : [
-                    ...prev,
-                    {
+              ? prev
+              : [
+                  ...prev,
+                  {
                     path,
                     kind: 'dsl',
                     content: `S IEEE_CLEAN 800 400\nB n1 80,150 160,60 c1 "${stubId}"`,
                     updatedAt: Date.now(),
-                    },
+                  },
                 ]
-            );
+          );
         }}
-        />
+      />
     );
-    }
-  // Full Diagram Studio mode when editing a .dsl file
+  }
+
   if (activeFile.kind === 'dsl') {
     return (
       <DiagramStudio
@@ -255,91 +281,138 @@ export function OverleafWorkspace() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', fontFamily: 'Inter, system-ui, sans-serif', background: '#0F172A', color: '#F8FAFC' }}>
-      {/* Top Workspace Bar */}
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 14px', borderBottom: '1px solid #1E293B', fontSize: 13 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <strong>Piyali-AI Overleaf Studio</strong>
-          <button onClick={() => docxInputRef.current?.click()} style={topBtn('#334155')}>
+    <div className="flex h-screen flex-col bg-[#07090F] text-slate-100">
+      {/* Vibrant Top Bar */}
+      <header className="flex items-center justify-between border-b border-white/10 bg-[#0D111C]/90 px-4 py-2.5 backdrop-blur-md">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 via-fuchsia-500 to-cyan-400 text-xs font-bold text-white shadow-lg shadow-violet-500/30">
+              P
+            </span>
+            <span className="bg-gradient-to-r from-white via-violet-200 to-cyan-200 bg-clip-text text-sm font-bold tracking-tight text-transparent">
+              Piyali-AI Studio
+            </span>
+          </div>
+
+          <div className="h-4 w-px bg-white/10" />
+
+          <button
+            onClick={() => docxInputRef.current?.click()}
+            className="flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-400/40 hover:bg-cyan-500/10 hover:text-cyan-200"
+          >
+            <Upload className="h-3.5 w-3.5 text-cyan-400" />
             Import .docx
           </button>
-            <button onClick={() => setAgentOpen(true)} style={topBtn('#0284C7')}>
-                Paper Agent
-            </button>
-          <input ref={docxInputRef} type="file" accept=".docx" onChange={handleDocxUpload} style={{ display: 'none' }} />
+          <input ref={docxInputRef} type="file" accept=".docx" onChange={handleDocxUpload} className="hidden" />
+
+          <button
+            onClick={() => setAgentOpen(true)}
+            className="flex items-center gap-1.5 rounded-md bg-gradient-to-r from-cyan-500 to-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-md shadow-cyan-500/25 transition hover:brightness-110"
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            Paper Agent
+          </button>
+
           <input
             value={wasmUrl}
             onChange={(e) => setWasmUrl(e.target.value)}
-            placeholder="Optional BusyTeX R2 URL"
-            style={{ background: '#1E293B', color: '#CBD5E1', border: '1px solid #334155', borderRadius: 4, padding: '4px 8px', fontSize: 11, width: 185 }}
+            placeholder="BusyTeX R2 URL (optional)"
+            className="w-44 rounded-md border border-white/10 bg-[#07090F] px-2.5 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 focus:border-violet-500 focus:outline-none"
           />
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="flex items-center gap-2.5">
           {selectedText.length > 10 && (
-            <button onClick={() => handleSpawnDiagram(selectedText)} style={topBtn('#7C3AED')}>
-              Generate Diagram from Selection
+            <button
+              onClick={() => handleSpawnDiagram(selectedText)}
+              className="flex items-center gap-1.5 rounded-md bg-gradient-to-r from-fuchsia-600 to-violet-600 px-3 py-1.5 text-xs font-semibold text-white shadow-lg shadow-fuchsia-500/30 transition hover:brightness-110"
+            >
+              <Wand2 className="h-3.5 w-3.5" />
+              Generate Diagram
             </button>
           )}
-          <button onClick={() => void runCompile()} disabled={compiling} style={topBtn('#16A34A')}>
+          <button
+            onClick={() => void runCompile()}
+            disabled={compiling}
+            className="flex items-center gap-1.5 rounded-md bg-gradient-to-r from-emerald-500 to-teal-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 shadow-md shadow-emerald-500/25 transition hover:brightness-110 disabled:opacity-50"
+          >
+            <Play className="h-3.5 w-3.5 fill-current" />
             {compiling ? 'Compiling...' : 'Recompile'}
           </button>
         </div>
       </header>
 
-      {/* 3-Pane Split Workspace */}
-      <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr 1fr', flex: 1, minHeight: 0 }}>
-        {/* Left Rail: Multi-File Tree + Auto-Detected Diagram Regions */}
-        <aside style={{ background: '#111827', borderRight: '1px solid #1E293B', padding: 10, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {/* Main 3-Pane IDE */}
+      <div className="grid min-h-0 flex-1 grid-cols-[230px_1fr_1.15fr]">
+        {/* Left Rail */}
+        <aside className="flex flex-col gap-5 overflow-y-auto border-r border-white/10 bg-[#0B0F1A] p-3">
           <section>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <span style={railLabel}>Project Files</span>
-              <button onClick={handleAddFile} style={{ ...topBtn('#1E293B'), padding: '2px 7px', fontSize: 11 }}>+ File</button>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                Project Tree
+              </span>
+              <button
+                onClick={handleAddFile}
+                className="flex items-center gap-1 rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] font-medium text-slate-300 transition hover:border-violet-400/50 hover:text-white"
+              >
+                <FilePlus2 className="h-3 w-3 text-violet-400" />
+                New
+              </button>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              {files.map((f) => (
-                <div
-                  key={f.path}
-                  onClick={() => setActivePath(f.path)}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '5px 8px',
-                    borderRadius: 4,
-                    fontSize: 12,
-                    cursor: 'pointer',
-                    background: activePath === f.path ? '#1D4ED8' : 'transparent',
-                    color: activePath === f.path ? '#FFF' : '#CBD5E1',
-                  }}
-                >
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {f.kind === 'dsl' ? '◇ ' : '▤ '}
-                    {f.path}
-                  </span>
-                  {f.path !== 'main.tex' && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteFile(f.path);
-                      }}
-                      style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', fontSize: 12 }}
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-              ))}
+            <div className="flex flex-col gap-1">
+              {files.map((f) => {
+                const active = activePath === f.path;
+                return (
+                  <div
+                    key={f.path}
+                    onClick={() => setActivePath(f.path)}
+                    className={`group flex cursor-pointer items-center justify-between rounded-md px-2.5 py-1.5 text-xs transition ${
+                      active
+                        ? 'bg-gradient-to-r from-violet-600/30 to-cyan-500/20 font-medium text-white ring-1 ring-violet-400/40'
+                        : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      {f.kind === 'dsl' ? (
+                        <Sparkles className="h-3.5 w-3.5 shrink-0 text-fuchsia-400" />
+                      ) : (
+                        <FileCode2 className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
+                      )}
+                      <span className="truncate">{f.path}</span>
+                    </span>
+                    {f.path !== 'main.tex' && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteFile(f.path);
+                        }}
+                        className="opacity-0 transition group-hover:opacity-100 hover:text-rose-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </section>
 
-          <section style={{ borderTop: '1px solid #1E293B', paddingTop: 10 }}>
-            <div style={railLabel}>Suggested Diagrams ({diagramCandidates.length})</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
+          <section className="border-t border-white/10 pt-4">
+            <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+              Diagram Regions ({diagramCandidates.length})
+            </div>
+            <div className="flex flex-col gap-2">
               {diagramCandidates.map((cand, i) => (
-                <div key={i} style={{ background: '#1E293B', padding: 8, borderRadius: 4, fontSize: 11, color: '#CBD5E1' }}>
-                  <div style={{ marginBottom: 6 }}>{cand.slice(0, 95)}...</div>
-                  <button onClick={() => handleSpawnDiagram(cand)} style={{ ...topBtn('#2563EB'), width: '100%', fontSize: 11 }}>
+                <div
+                  key={i}
+                  className="rounded-lg border border-white/10 bg-[#121828] p-2.5 text-[11px] text-slate-300 transition hover:border-violet-500/40"
+                >
+                  <p className="mb-2 line-clamp-3 leading-relaxed text-slate-400">{cand}</p>
+                  <button
+                    onClick={() => handleSpawnDiagram(cand)}
+                    className="w-full rounded-md bg-violet-600/20 py-1 text-[11px] font-semibold text-violet-300 ring-1 ring-violet-500/40 transition hover:bg-violet-600 hover:text-white"
+                  >
                     Create Figure
                   </button>
                 </div>
@@ -348,13 +421,17 @@ export function OverleafWorkspace() {
           </section>
         </aside>
 
-        {/* Center Pane: CodeMirror 6 LaTeX Editor */}
-        <section style={{ display: 'flex', flexDirection: 'column', minHeight: 0, borderRight: '1px solid #1E293B' }}>
-          <div style={{ padding: '6px 12px', background: '#1E293B', fontSize: 11, color: '#94A3B8', display: 'flex', justifyContent: 'space-between' }}>
-            <span>{activeFile.path}</span>
-            <span>{selectedText ? `${selectedText.length} chars selected` : 'Highlight text to generate diagram'}</span>
+        {/* Center Pane: CodeMirror 6 */}
+        <section className="flex min-h-0 flex-col border-r border-white/10 bg-[#0D111C]">
+          <div className="flex items-center justify-between border-b border-white/10 bg-[#111726] px-3 py-1.5 text-[11px] text-slate-400">
+            <span className="font-mono text-cyan-300">{activeFile.path}</span>
+            <span>
+              {selectedText
+                ? `${selectedText.length} chars selected — ready for AI diagram`
+                : 'Select any methodology span to generate a diagram'}
+            </span>
           </div>
-          <div style={{ flex: 1, minHeight: 0 }}>
+          <div className="min-h-0 flex-1">
             <LatexEditor
               ref={editorRef}
               value={activeFile.content}
@@ -364,31 +441,47 @@ export function OverleafWorkspace() {
           </div>
         </section>
 
-        {/* Right Pane: Tabbed Live PDF/Preview + Diagrams Gallery */}
-        <section style={{ display: 'flex', flexDirection: 'column', minHeight: 0, background: '#F8FAFC', color: '#0F172A' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 12px', background: '#E2E8F0', borderBottom: '1px solid #CBD5E1', fontSize: 12 }}>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <button onClick={() => setRightTab('preview')} style={tabBtn(rightTab === 'preview')}>
-                PDF / Live Preview
+        {/* Right Pane: IEEEtran Paper Desk + Diagrams Gallery */}
+        <section className="flex min-h-0 flex-col bg-[#090D16]">
+          <div className="flex items-center justify-between border-b border-white/10 bg-[#111726] px-3 py-1.5">
+            <div className="flex gap-1.5">
+              <button
+                onClick={() => setRightTab('preview')}
+                className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  rightTab === 'preview'
+                    ? 'bg-violet-600 text-white shadow-sm shadow-violet-500/30'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                }`}
+              >
+                <FileText className="h-3.5 w-3.5" />
+                IEEEtran Preview
               </button>
-              <button onClick={() => setRightTab('diagrams')} style={tabBtn(rightTab === 'diagrams')}>
+              <button
+                onClick={() => setRightTab('diagrams')}
+                className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  rightTab === 'diagrams'
+                    ? 'bg-fuchsia-600 text-white shadow-sm shadow-fuchsia-500/30'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
                 Diagrams ({dslFiles.length})
               </button>
             </div>
             {compileRes && (
-              <span style={{ fontSize: 11, color: '#475569' }}>
+              <span className="font-mono text-[11px] text-emerald-400">
                 {compileRes.engine} • {compileRes.durationMs}ms
               </span>
             )}
           </div>
 
           {rightTab === 'preview' ? (
-            <div style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
+            <div className="flex-1 overflow-y-auto bg-[radial-gradient(circle_at_top,_#171E35_0%,_#080B13_70%)] p-6">
               {compileRes?.pdfUrl ? (
-                <iframe src={compileRes.pdfUrl} title="Compiled PDF" style={{ width: '100%', height: '100%', border: 'none' }} />
+                <iframe src={compileRes.pdfUrl} title="Compiled PDF" className="h-full w-full rounded border border-white/10" />
               ) : (
-                <div
-                  style={{ maxWidth: 680, margin: '0 auto', background: '#FFFFFF', padding: 32, boxShadow: '0 2px 12px rgba(15,23,42,0.08)', borderRadius: 4, fontFamily: 'Georgia, serif', fontSize: 14 }}
+                <article
+                  className="ieee-paper"
                   onClick={(e) => {
                     const target = (e.target as HTMLElement).closest('[data-line]');
                     const line = Number(target?.getAttribute('data-line'));
@@ -399,21 +492,37 @@ export function OverleafWorkspace() {
               )}
             </div>
           ) : (
-            <div style={{ flex: 1, overflowY: 'auto', padding: 16, display: 'grid', gridTemplateColumns: '1fr', gap: 14 }}>
+            <div className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto p-4">
               {dslFiles.map((df) => {
                 const { program } = parseSdDsl(df.content);
                 const { boxes } = resolveAndVerify(program);
                 const svg = exportProgramToSvg(program, boxes);
                 return (
-                  <div key={df.path} style={{ background: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: 6, padding: 12 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                      <strong style={{ fontSize: 13 }}>{df.path}</strong>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <button onClick={() => setActivePath(df.path)} style={topBtn('#2563EB')}>Edit in Studio</button>
-                        <button onClick={() => handleInsertIntoTex(df.path, df.path)} style={topBtn('#0F766E')}>Insert \includegraphics</button>
+                  <div
+                    key={df.path}
+                    className="rounded-xl border border-white/10 bg-[#111726] p-3.5 shadow-lg"
+                  >
+                    <div className="mb-2.5 flex items-center justify-between">
+                      <span className="font-mono text-xs font-semibold text-fuchsia-300">{df.path}</span>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => setActivePath(df.path)}
+                          className="rounded-md bg-violet-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-violet-500"
+                        >
+                          Edit in Studio
+                        </button>
+                        <button
+                          onClick={() => handleInsertIntoTex(df.path, df.path)}
+                          className="rounded-md bg-teal-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-500"
+                        >
+                          Insert \includegraphics
+                        </button>
                       </div>
                     </div>
-                    <div style={{ border: '1px solid #E2E8F0', overflow: 'hidden' }} dangerouslySetInnerHTML={{ __html: svg }} />
+                    <div
+                      className="overflow-hidden rounded-lg border border-white/10 bg-white"
+                      dangerouslySetInnerHTML={{ __html: svg }}
+                    />
                   </div>
                 );
               })}
@@ -421,10 +530,14 @@ export function OverleafWorkspace() {
           )}
 
           {compileRes && (
-            <div style={{ padding: '6px 12px', background: compileRes.ok ? '#ECFDF5' : '#FEF2F2', borderTop: '1px solid #CBD5E1', fontSize: 11, color: compileRes.ok ? '#065F46' : '#991B1B' }}>
+            <div
+              className={`border-t border-white/10 px-3 py-1.5 text-[11px] ${
+                compileRes.ok ? 'bg-emerald-950/50 text-emerald-300' : 'bg-rose-950/60 text-rose-300'
+              }`}
+            >
               {compileRes.log}
               {compileRes.diagnostics.map((d, i) => (
-                <span key={i} style={{ marginLeft: 10 }}>
+                <span key={i} className="ml-3 text-amber-300">
                   [L{d.line} {d.severity}] {d.message}
                 </span>
               ))}
@@ -434,38 +547,4 @@ export function OverleafWorkspace() {
       </div>
     </div>
   );
-}
-
-const railLabel: React.CSSProperties = {
-  fontSize: 11,
-  fontWeight: 700,
-  textTransform: 'uppercase',
-  letterSpacing: 0.6,
-  color: '#94A3B8',
-};
-
-function topBtn(bg: string): React.CSSProperties {
-  return {
-    padding: '5px 10px',
-    fontSize: 12,
-    fontWeight: 600,
-    color: '#FFFFFF',
-    background: bg,
-    border: 'none',
-    borderRadius: 4,
-    cursor: 'pointer',
-  };
-}
-
-function tabBtn(active: boolean): React.CSSProperties {
-  return {
-    padding: '4px 10px',
-    fontSize: 12,
-    fontWeight: 600,
-    borderRadius: 4,
-    border: '1px solid #CBD5E1',
-    background: active ? '#0F172A' : '#FFFFFF',
-    color: active ? '#FFFFFF' : '#0F172A',
-    cursor: 'pointer',
-  };
 }

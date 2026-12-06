@@ -1,9 +1,10 @@
-import { AiDiagramPanel } from './AiDiagramPanel';
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowUp, ArrowDown, Download, Layers, Plus, Trash2, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { parseSdDsl } from '../dsl/parser';
 import { resolveAndVerify } from '../dsl/layout';
 import type { DslNode, ShapeOp } from '../dsl/types';
 import { KonvaCanvas, type KonvaCanvasHandle } from './KonvaCanvas';
+import { AiDiagramPanel } from './AiDiagramPanel';
 import { exportProgramToSvg } from './geometry';
 import {
   addSymbolNode,
@@ -16,7 +17,7 @@ import {
 import { THEMES } from './palettes';
 
 const INITIAL_DSL = [
-  'S IEEE_CLEAN 800 400',
+  'S DARK_TECH 800 400',
   'G g1 20,20 760,360 g0 "Encoder-Decoder Pipeline"',
   'B n1 60,150 140,60 c1 "Input\\n$512 \\\\times 512$"',
   'P n2 @n1.r+50,@n1.y 110,70 c2 "Conv Block\\n3x3"',
@@ -28,13 +29,13 @@ const INITIAL_DSL = [
 ].join('\n');
 
 const PALETTE_BUTTONS: Array<{ op: ShapeOp | 'T'; label: string }> = [
-  { op: 'B', label: '+ Box' },
-  { op: 'P', label: '+ 3D Prism' },
-  { op: 'C', label: '+ Cylinder' },
-  { op: 'O', label: '+ Circle' },
-  { op: 'D', label: '+ Diamond' },
-  { op: 'G', label: '+ Group' },
-  { op: 'T', label: '+ Text' },
+  { op: 'B', label: 'Box' },
+  { op: 'P', label: '3D Prism' },
+  { op: 'C', label: 'Cylinder' },
+  { op: 'O', label: 'Circle' },
+  { op: 'D', label: 'Diamond' },
+  { op: 'G', label: 'Group' },
+  { op: 'T', label: 'Text' },
 ];
 
 const COLOR_TOKENS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'g0', 'g1', 'g2', 'g3'];
@@ -58,15 +59,16 @@ export interface DiagramStudioProps {
 }
 
 export function DiagramStudio(props: DiagramStudioProps = {}) {
-    const [internalDsl, setInternalDsl] = useState(INITIAL_DSL);
-    const dsl = props.dsl ?? internalDsl;
-    const setDsl = useCallback(
+  const [internalDsl, setInternalDsl] = useState(INITIAL_DSL);
+  const dsl = props.dsl ?? internalDsl;
+  const setDsl = useCallback(
     (next: string) => {
-        if (props.onDslChange) props.onDslChange(next);
-        else setInternalDsl(next);
+      if (props.onDslChange) props.onDslChange(next);
+      else setInternalDsl(next);
     },
     [props.onDslChange]
-    );
+  );
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [gridSize, setGridSize] = useState(10);
   const [zoom, setZoom] = useState(1);
@@ -92,12 +94,11 @@ export function DiagramStudio(props: DiagramStudioProps = {}) {
     (id: string, x: number, y: number, w?: number, h?: number) => {
       setDsl(updateNodeGeometry(program, id, x, y, w, h));
     },
-    [program]
+    [program, setDsl]
   );
 
   const handleExportPng = (dpi: 300 | 600) => {
-    const ratio = dpi / 96;
-    const url = canvasRef.current?.exportPngDataUrl(ratio);
+    const url = canvasRef.current?.exportPngDataUrl(dpi / 96);
     if (url) downloadFile(url, `diagram-${dpi}dpi.png`);
   };
 
@@ -110,85 +111,91 @@ export function DiagramStudio(props: DiagramStudioProps = {}) {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', fontFamily: 'Inter, system-ui, sans-serif', background: '#F1F5F9', color: '#0F172A' }}>
-      {/* Top Toolbar */}
-      {/* Top Toolbar */}
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 16px', background: '#0F172A', color: '#F8FAFC', fontSize: 13 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+    <div className="flex h-screen flex-col bg-[#07090F] text-slate-100">
+      <header className="flex items-center justify-between border-b border-white/10 bg-[#0D111C] px-4 py-2.5 text-xs">
+        <div className="flex items-center gap-3">
           {props.onBackToPaper && (
-            <button onClick={props.onBackToPaper} style={btnStyle('#334155')}>
-              ← Paper
+            <button
+              onClick={props.onBackToPaper}
+              className="flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2.5 py-1.5 font-medium text-slate-200 transition hover:border-cyan-400/50 hover:text-white"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 text-cyan-400" />
+              Paper
             </button>
           )}
-          <strong>{props.fileName ? `Studio: ${props.fileName}` : 'Piyali-AI Diagram Studio'}</strong>
+          <strong className="bg-gradient-to-r from-violet-300 to-cyan-300 bg-clip-text text-sm font-bold text-transparent">
+            {props.fileName ? `Studio: ${props.fileName}` : 'Piyali-AI Diagram Studio'}
+          </strong>
+
           <select
             value={program.scene.theme}
             onChange={(e) => setDsl(updateSceneTheme(program, e.target.value))}
-            style={{ padding: '4px 8px', borderRadius: 4, border: '1px solid #334155', background: '#1E293B', color: '#F8FAFC' }}
+            className="rounded-md border border-white/10 bg-[#151C2E] px-2 py-1 text-xs text-slate-200 focus:border-violet-500 focus:outline-none"
           >
             {Object.keys(THEMES).map((t) => (
               <option key={t} value={t}>{t}</option>
             ))}
           </select>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            Grid:
-            <select
-              value={gridSize}
-              onChange={(e) => setGridSize(Number(e.target.value))}
-              style={{ padding: '4px 6px', borderRadius: 4, border: '1px solid #334155', background: '#1E293B', color: '#F8FAFC' }}
-            >
-              <option value={1}>Off</option>
-              <option value={10}>10px</option>
-              <option value={20}>20px</option>
-            </select>
-          </label>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            Zoom:
-            <select
-              value={zoom}
-              onChange={(e) => setZoom(Number(e.target.value))}
-              style={{ padding: '4px 6px', borderRadius: 4, border: '1px solid #334155', background: '#1E293B', color: '#F8FAFC' }}
-            >
-              <option value={0.75}>75%</option>
-              <option value={1}>100%</option>
-              <option value={1.25}>125%</option>
-            </select>
-          </label>
+
+          <select
+            value={gridSize}
+            onChange={(e) => setGridSize(Number(e.target.value))}
+            className="rounded-md border border-white/10 bg-[#151C2E] px-2 py-1 text-xs text-slate-200"
+          >
+            <option value={1}>Grid: Off</option>
+            <option value={10}>Grid: 10px</option>
+            <option value={20}>Grid: 20px</option>
+          </select>
+
+          <select
+            value={zoom}
+            onChange={(e) => setZoom(Number(e.target.value))}
+            className="rounded-md border border-white/10 bg-[#151C2E] px-2 py-1 text-xs text-slate-200"
+          >
+            <option value={0.75}>75%</option>
+            <option value={1}>100%</option>
+            <option value={1.25}>125%</option>
+          </select>
         </div>
 
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="flex items-center gap-2">
           {props.onInsertIntoTex && (
             <button
               onClick={() => {
                 const group = program.nodes.find((n) => n.op === 'G');
-                const caption =
-                  group && 'label' in group ? group.label : 'System architecture';
+                const caption = group && 'label' in group ? group.label : 'System architecture';
                 props.onInsertIntoTex?.(caption);
               }}
-              style={btnStyle('#7C3AED')}
+              className="rounded-md bg-gradient-to-r from-fuchsia-600 to-violet-600 px-3 py-1.5 font-semibold text-white shadow-md shadow-fuchsia-500/25 hover:brightness-110"
             >
               Insert into .tex
             </button>
           )}
-          <button onClick={() => handleExportPng(300)} style={btnStyle('#2563EB')}>Export PNG 300 DPI</button>
-          <button onClick={() => handleExportPng(600)} style={btnStyle('#1D4ED8')}>Export PNG 600 DPI</button>
-          <button onClick={handleExportSvg} style={btnStyle('#0F766E')}>Export SVG</button>
+          <button onClick={() => handleExportPng(300)} className="flex items-center gap-1 rounded-md bg-blue-600 px-2.5 py-1.5 font-semibold text-white hover:bg-blue-500">
+            <Download className="h-3.5 w-3.5" /> PNG 300
+          </button>
+          <button onClick={() => handleExportPng(600)} className="flex items-center gap-1 rounded-md bg-indigo-600 px-2.5 py-1.5 font-semibold text-white hover:bg-indigo-500">
+            <Download className="h-3.5 w-3.5" /> PNG 600
+          </button>
+          <button onClick={handleExportSvg} className="flex items-center gap-1 rounded-md bg-teal-600 px-2.5 py-1.5 font-semibold text-white hover:bg-teal-500">
+            <Download className="h-3.5 w-3.5" /> SVG
+          </button>
         </div>
       </header>
 
-      {/* Main 3-Pane Workspace */}
-      <div style={{ display: 'grid', gridTemplateColumns: '230px 1fr 340px', flex: 1, minHeight: 0 }}>
-        {/* Left Panel: Symbols, Layers, Inspector */}
-        <aside style={{ background: '#FFFFFF', borderRight: '1px solid #CBD5E1', padding: 12, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="grid min-h-0 flex-1 grid-cols-[240px_1fr_360px]">
+        {/* Left Sidebar */}
+        <aside className="flex flex-col gap-5 overflow-y-auto border-r border-white/10 bg-[#0B0F1A] p-3">
           <section>
-            <div style={sectionTitle}>Symbols (PowerPoint Layers)</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+            <div className="mb-2 text-[11px] font-bold tracking-wider text-slate-400 uppercase">Symbols</div>
+            <div className="grid grid-cols-2 gap-1.5">
               {PALETTE_BUTTONS.map((b) => (
                 <button
                   key={b.op}
                   onClick={() => setDsl(addSymbolNode(program, b.op))}
-                  style={toolBtnStyle}
+                  className="flex items-center gap-1 rounded-md border border-white/10 bg-[#121828] px-2 py-1.5 text-xs font-medium text-slate-200 transition hover:border-violet-500/60 hover:bg-violet-500/15 hover:text-white"
                 >
+                  <Plus className="h-3 w-3 text-cyan-400" />
                   {b.label}
                 </button>
               ))}
@@ -196,24 +203,26 @@ export function DiagramStudio(props: DiagramStudioProps = {}) {
           </section>
 
           {selectedNode && (
-            <section style={{ borderTop: '1px solid #E2E8F0', paddingTop: 12 }}>
-              <div style={sectionTitle}>Inspector ({selectedNode.id})</div>
-              <label style={{ display: 'block', fontSize: 12, marginBottom: 6 }}>
-                Label:
+            <section className="border-t border-white/10 pt-3">
+              <div className="mb-2 text-[11px] font-bold tracking-wider text-cyan-400 uppercase">
+                Inspector ({selectedNode.id})
+              </div>
+              <label className="mb-2 block text-[11px] text-slate-400">
+                Label
                 <textarea
                   rows={2}
                   value={selectedNode.label}
                   onChange={(e) => setDsl(updateNodeFields(program, selectedNode.id, { label: e.target.value }))}
-                  style={{ width: '100%', boxSizing: 'border-box', marginTop: 4, padding: 6, fontSize: 12, borderRadius: 4, border: '1px solid #CBD5E1' }}
+                  className="mt-1 w-full rounded-md border border-white/10 bg-[#121828] p-1.5 text-xs text-slate-100 focus:border-violet-500 focus:outline-none"
                 />
               </label>
               {'color' in selectedNode && (
-                <label style={{ display: 'block', fontSize: 12, marginBottom: 6 }}>
-                  Color Token:
+                <label className="mb-2 block text-[11px] text-slate-400">
+                  Color Token
                   <select
                     value={selectedNode.color}
                     onChange={(e) => setDsl(updateNodeFields(program, selectedNode.id, { color: e.target.value }))}
-                    style={{ width: '100%', marginTop: 4, padding: 4, fontSize: 12, borderRadius: 4, border: '1px solid #CBD5E1' }}
+                    className="mt-1 w-full rounded-md border border-white/10 bg-[#121828] p-1.5 text-xs text-slate-100"
                   >
                     {COLOR_TOKENS.map((tok) => (
                       <option key={tok} value={tok}>{tok}</option>
@@ -222,23 +231,23 @@ export function DiagramStudio(props: DiagramStudioProps = {}) {
                 </label>
               )}
               {'w' in selectedNode && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, fontSize: 12 }}>
+                <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-400">
                   <label>
-                    W:
+                    Width
                     <input
                       type="number"
                       value={selectedNode.w}
                       onChange={(e) => setDsl(updateNodeFields(program, selectedNode.id, { w: Number(e.target.value) }))}
-                      style={{ width: '100%', boxSizing: 'border-box', padding: 4, border: '1px solid #CBD5E1', borderRadius: 4 }}
+                      className="mt-1 w-full rounded-md border border-white/10 bg-[#121828] p-1 text-xs text-slate-100"
                     />
                   </label>
                   <label>
-                    H:
+                    Height
                     <input
                       type="number"
                       value={selectedNode.h}
                       onChange={(e) => setDsl(updateNodeFields(program, selectedNode.id, { h: Number(e.target.value) }))}
-                      style={{ width: '100%', boxSizing: 'border-box', padding: 4, border: '1px solid #CBD5E1', borderRadius: 4 }}
+                      className="mt-1 w-full rounded-md border border-white/10 bg-[#121828] p-1 text-xs text-slate-100"
                     />
                   </label>
                 </div>
@@ -246,30 +255,30 @@ export function DiagramStudio(props: DiagramStudioProps = {}) {
             </section>
           )}
 
-          <section style={{ borderTop: '1px solid #E2E8F0', paddingTop: 12 }}>
-            <div style={sectionTitle}>Layers ({layerNodes.length})</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <section className="border-t border-white/10 pt-3">
+            <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+              <Layers className="h-3.5 w-3.5 text-violet-400" />
+              Layers ({layerNodes.length})
+            </div>
+            <div className="flex flex-col gap-1">
               {layerNodes.map((n) => (
                 <div
                   key={n.id}
                   onClick={() => setSelectedId(n.id)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '4px 6px',
-                    borderRadius: 4,
-                    fontSize: 12,
-                    cursor: 'pointer',
-                    background: selectedId === n.id ? '#DBEAFE' : '#F8FAFC',
-                    border: selectedId === n.id ? '1px solid #3B82F6' : '1px solid #E2E8F0',
-                  }}
+                  className={`flex cursor-pointer items-center justify-between rounded-md px-2 py-1 text-xs transition ${
+                    selectedId === n.id
+                      ? 'bg-violet-600/30 text-white ring-1 ring-violet-400/50'
+                      : 'bg-[#121828] text-slate-300 hover:bg-white/5'
+                  }`}
                 >
-                  <span><strong>{n.op}</strong> {n.id}</span>
-                  <span style={{ display: 'flex', gap: 3 }}>
-                    <button title="Move Up" onClick={(e) => { e.stopPropagation(); setDsl(moveLayer(program, n.id, -1)); }} style={miniBtn}>↑</button>
-                    <button title="Move Down" onClick={(e) => { e.stopPropagation(); setDsl(moveLayer(program, n.id, 1)); }} style={miniBtn}>↓</button>
-                    <button title="Delete" onClick={(e) => { e.stopPropagation(); setDsl(deleteNodeById(program, n.id)); if (selectedId === n.id) setSelectedId(null); }} style={miniBtn}>×</button>
+                  <span>
+                    <strong className="mr-1 text-cyan-400">{n.op}</strong>
+                    {n.id}
+                  </span>
+                  <span className="flex gap-1">
+                    <button onClick={(e) => { e.stopPropagation(); setDsl(moveLayer(program, n.id, -1)); }} className="rounded p-0.5 hover:bg-white/10"><ArrowUp className="h-3 w-3" /></button>
+                    <button onClick={(e) => { e.stopPropagation(); setDsl(moveLayer(program, n.id, 1)); }} className="rounded p-0.5 hover:bg-white/10"><ArrowDown className="h-3 w-3" /></button>
+                    <button onClick={(e) => { e.stopPropagation(); setDsl(deleteNodeById(program, n.id)); if (selectedId === n.id) setSelectedId(null); }} className="rounded p-0.5 hover:text-rose-400"><Trash2 className="h-3 w-3" /></button>
                   </span>
                 </div>
               ))}
@@ -277,9 +286,9 @@ export function DiagramStudio(props: DiagramStudioProps = {}) {
           </section>
         </aside>
 
-        {/* Center Pane: Interactive Konva Canvas + Tier-0 Geometric Audit Bar */}
-        <main style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <div style={{ flex: 1, overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        {/* Center Canvas */}
+        <main className="flex flex-col overflow-hidden bg-[radial-gradient(circle_at_center,_#131A2D_0%,_#07090F_75%)]">
+          <div className="flex flex-1 items-center justify-center overflow-auto p-6">
             <KonvaCanvas
               ref={canvasRef}
               program={program}
@@ -292,50 +301,45 @@ export function DiagramStudio(props: DiagramStudioProps = {}) {
             />
           </div>
 
-          <div style={{ padding: '8px 14px', background: issues.length ? '#FEF2F2' : '#ECFDF5', borderTop: '1px solid #CBD5E1', fontSize: 12 }}>
+          <div
+            className={`flex items-center gap-2 border-t border-white/10 px-4 py-2 text-xs ${
+              issues.length === 0 ? 'bg-emerald-950/40 text-emerald-300' : 'bg-rose-950/50 text-rose-300'
+            }`}
+          >
             {issues.length === 0 ? (
-              <span style={{ color: '#065F46', fontWeight: 600 }}>
-                Tier-0 Geometry OK: 0 overlaps, 0 out-of-bounds, 0 text overflows.
-              </span>
+              <>
+                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                <span>Tier-0 Geometry Verified: 0 overlaps, 0 out-of-bounds, 0 text overflows.</span>
+              </>
             ) : (
-              <div style={{ color: '#991B1B' }}>
-                <strong>Geometric Issues ({issues.length}):</strong>{' '}
-                {issues.map((iss, i) => (
-                  <span key={i} style={{ marginRight: 12 }}>[{iss.code}] {iss.message}</span>
-                ))}
-              </div>
+              <>
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+                <div className="truncate">
+                  <strong>Issues ({issues.length}):</strong>{' '}
+                  {issues.map((iss, i) => (
+                    <span key={i} className="mr-3">[{iss.code}] {iss.message}</span>
+                  ))}
+                </div>
+              </>
             )}
           </div>
         </main>
 
-        {/* Right Pane: Bidirectional Live SD-DSL Editor */}
-        <section style={{ display: 'flex', flexDirection: 'column', background: '#0F172A', color: '#E2E8F0', borderLeft: '1px solid #334155' }}>
-          <div style={{ padding: '8px 12px', fontSize: 12, fontWeight: 600, borderBottom: '1px solid #1E293B', display: 'flex', justifyContent: 'space-between' }}>
-            <AiDiagramPanel currentDsl={dsl} onApplyDsl={setDsl} />
+        {/* Right Pane */}
+        <section className="flex flex-col border-l border-white/10 bg-[#0B0F1A]">
+          <AiDiagramPanel currentDsl={dsl} initialExcerpt={props.initialExcerpt} onApplyDsl={setDsl} />
+          <div className="flex items-center justify-between border-b border-white/10 bg-[#111726] px-3 py-1.5 text-xs font-semibold text-slate-300">
             <span>SD-DSL Live Source</span>
-            <span style={{ color: '#94A3B8' }}>{dsl.split('\n').length} lines</span>
+            <span className="font-mono text-[11px] text-cyan-400">{dsl.split('\n').length} layers</span>
           </div>
           <textarea
             value={dsl}
             onChange={(e) => setDsl(e.target.value)}
             spellCheck={false}
-            style={{
-              flex: 1,
-              width: '100%',
-              boxSizing: 'border-box',
-              background: '#0F172A',
-              color: '#E2E8F0',
-              border: 'none',
-              outline: 'none',
-              padding: 12,
-              fontFamily: 'Consolas, Menlo, monospace',
-              fontSize: 12,
-              lineHeight: 1.55,
-              resize: 'none',
-            }}
+            className="flex-1 resize-none bg-[#07090F] p-3 font-mono text-xs leading-relaxed text-emerald-200 focus:outline-none"
           />
           {errors.length > 0 && (
-            <div style={{ padding: 8, background: '#7F1D1D', color: '#FEE2E2', fontSize: 11 }}>
+            <div className="border-t border-rose-500/30 bg-rose-950/70 p-2 text-[11px] text-rose-200">
               {errors.map((e, i) => (
                 <div key={i}>{e.message}</div>
               ))}
@@ -345,45 +349,4 @@ export function DiagramStudio(props: DiagramStudioProps = {}) {
       </div>
     </div>
   );
-}
-
-const sectionTitle: React.CSSProperties = {
-  fontSize: 11,
-  fontWeight: 700,
-  textTransform: 'uppercase',
-  letterSpacing: 0.6,
-  color: '#64748B',
-  marginBottom: 8,
-};
-
-const toolBtnStyle: React.CSSProperties = {
-  padding: '6px 8px',
-  fontSize: 12,
-  borderRadius: 4,
-  border: '1px solid #CBD5E1',
-  background: '#F8FAFC',
-  cursor: 'pointer',
-  textAlign: 'left',
-};
-
-const miniBtn: React.CSSProperties = {
-  padding: '1px 5px',
-  fontSize: 11,
-  borderRadius: 3,
-  border: '1px solid #CBD5E1',
-  background: '#FFFFFF',
-  cursor: 'pointer',
-};
-
-function btnStyle(bg: string): React.CSSProperties {
-  return {
-    padding: '5px 10px',
-    fontSize: 12,
-    fontWeight: 600,
-    color: '#FFFFFF',
-    background: bg,
-    border: 'none',
-    borderRadius: 4,
-    cursor: 'pointer',
-  };
 }
