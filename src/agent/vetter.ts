@@ -8,8 +8,7 @@ const AI_CLICHES = [
 ];
 
 const DISGUISED_CLAIM_RE =
-  /\b(\d+(?:\.\d+)?%|\d+(?:\.\d+)?x|outperforms?|superior|state-of-the-art|sota|significantly|first to|novel|reduces? by|improves? by)\b/i;
-
+  /\b\d+(?:\.\d+)?%|\b(?:\d+(?:\.\d+)?x|outperforms?|superior|state-of-the-art|sota|significantly|first to|novel|reduces? by|improves? by)\b/i;
 const RAW_CITE_RE = /\\cite[a-z]*\{[^}]+\}/i;
 
 export function vetSentences(
